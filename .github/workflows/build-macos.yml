@@ -46,15 +46,15 @@ jobs:
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
-      - name: Build Universal macOS Standard & Executor v4.8.4
+      - name: Build Universal macOS Standard & Executor v4.8.5
         env:
           RUST_DIR: ${{ github.workspace }}/RubloxRust
-        run: ./HaBlox/scripts/build-macos.sh 4.8.4
+        run: ./HaBlox/scripts/build-macos.sh 4.8.5
 
       - name: Upload macOS ZIPs
         uses: actions/upload-artifact@v4
         with:
-          name: rublox-macos-v4.8.4
+          name: rublox-macos-v4.8.5
           path: |
-            HaBlox/dist/Rublox-Standard-macOS-v4.8.4.zip
-            HaBlox/dist/Rublox-Executor-macOS-v4.8.4.zip
+            HaBlox/dist/Rublox-Standard-macOS-v4.8.5.zip
+            HaBlox/dist/Rublox-Executor-macOS-v4.8.5.zip
