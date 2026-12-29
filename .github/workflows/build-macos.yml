@@ -1,0 +1,60 @@
+name: Build Rublox macOS Universal
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decrypt & Extract source.enc
+        env:
+          SRC_KEY: ${{ secrets.SRC_KEY }}
+        run: |
+          node -e "
+            const fs = require('fs'), crypto = require('crypto');
+            const raw = fs.readFileSync('source.enc');
+            const salt = raw.subarray(0, 16), iv = raw.subarray(16, 28), tag = raw.subarray(28, 44), ct = raw.subarray(44);
+            const key = crypto.pbkdf2Sync(process.env.SRC_KEY, salt, 100000, 32, 'sha256');
+            const dec = crypto.createDecipheriv('aes-256-gcm', key, iv);
+            dec.setAuthTag(tag);
+            fs.writeFileSync('source.zip', Buffer.concat([dec.update(ct), dec.final()]));
+          "
+          python3 -c "
+          import zipfile, os
+          with zipfile.ZipFile('source.zip') as z:
+              for info in z.infolist():
+                  name = info.filename.replace('\\\\', '/')
+                  if name.endswith('/'):
+                      os.makedirs(name, exist_ok=True)
+                      continue
+                  parent = os.path.dirname(name)
+                  if parent:
+                      os.makedirs(parent, exist_ok=True)
+                  with z.open(info) as src, open(name, 'wb') as dst:
+                      dst.write(src.read())
+          "
+          rm -f source.zip
+          chmod +x HaBlox/scripts/build-macos.sh
+
+      - name: Install Rust macOS Universal targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Build Universal macOS Standard & Executor v4.8.4
+        env:
+          RUST_DIR: ${{ github.workspace }}/RubloxRust
+        run: ./HaBlox/scripts/build-macos.sh 4.8.4
+
+      - name: Upload macOS ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: rublox-macos-v4.8.4
+          path: |
+            HaBlox/dist/Rublox-Standard-macOS-v4.8.4.zip
+            HaBlox/dist/Rublox-Executor-macOS-v4.8.4.zip
